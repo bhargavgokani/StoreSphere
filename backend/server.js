@@ -9,7 +9,40 @@ const app = express();
 
 connectDB();
 
-app.use(cors({ origin: process.env.FRONTEND_URL || "http://localhost:3000", credentials: true }));
+const normalizeOrigin = (value) => value?.trim().replace(/\/+$/, "");
+const allowedOrigins = [
+  "http://localhost:3000",
+  "http://localhost:3001",
+  process.env.FRONTEND_URL,
+  process.env.NEXT_PUBLIC_FRONTEND_URL,
+  process.env.CORS_ORIGIN,
+]
+  .filter(Boolean)
+  .map((origin) => normalizeOrigin(origin));
+
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      if (!origin) {
+        callback(null, true);
+        return;
+      }
+
+      const requestedOrigin = normalizeOrigin(origin);
+      const isAllowed = allowedOrigins.some((allowedOrigin) => normalizeOrigin(allowedOrigin) === requestedOrigin);
+
+      if (isAllowed) {
+        callback(null, requestedOrigin);
+        return;
+      }
+
+      callback(null, false);
+    },
+    credentials: true,
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With"],
+  })
+);
 app.use(express.json());
 app.use(cookieParser());
 
