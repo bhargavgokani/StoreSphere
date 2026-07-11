@@ -7,10 +7,14 @@ const generateToken = (id) => {
 };
 
 const sendTokenCookie = (res, token) => {
+  const isProduction = process.env.NODE_ENV === "production";
+  const cookieDomain = process.env.COOKIE_DOMAIN || undefined;
+
   res.cookie("token", token, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
+    secure: isProduction,
+    sameSite: isProduction ? "none" : "lax",
+    domain: cookieDomain,
     maxAge: 7 * 24 * 60 * 60 * 1000,
   });
 };
